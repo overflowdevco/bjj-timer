@@ -1,0 +1,13 @@
+{
+  "background_color": "#000000",
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "BJJ Timer",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "BJJ Timer",
+  "start_url": "/",
+  "theme_color": "#000000",
+  "id": "com.overflowdevco.bjjtimer",
+  "description": "Advanced BJJ training timer with Warmup, Technique, Drills and Sparring rounds"
+}
