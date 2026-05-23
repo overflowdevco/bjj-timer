@@ -1,13 +1,23 @@
 {
-  "background_color": "#000000",
-  "dir": "ltr",
-  "display": "standalone",
   "name": "BJJ Timer",
-  "orientation": "any",
-  "scope": "/",
   "short_name": "BJJ Timer",
-  "start_url": "/",
-  "theme_color": "#000000",
   "id": "com.overflowdevco.bjjtimer",
-  "description": "Advanced BJJ training timer with Warmup, Technique, Drills and Sparring rounds"
+  "description": "Advanced BJJ training timer with Warmup, Technique, Drills and Sparring rounds",
+  "start_url": "/bjj-timer/",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/bjj-timer/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/bjj-timer/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
 }
