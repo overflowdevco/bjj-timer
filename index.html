@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#000000">
+<title>BJJ Timer</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@400;600;700&display=swap');
+
+  :root {
+    --bg: #000000;
+    --surface: #0d0d0d;
+    --surface2: #161616;
+    --border: #222;
+    --accent: #e8001c;
+    --accent2: #ff6b00;
+    --gold: #f0c040;
+    --text: #f0f0f0;
+    --muted: #555;
+    --green: #00e676;
+    --blue: #2979ff;
+    --warn: #ff6d00;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    user-select: none;
+  }
+
+  /* HEADER */
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 20px 10px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .lang-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    padding: 6px 14px;
+    border-radius: 20px;
+    cursor: pointer;
+    letter-spacing: 1px;
+  }
+
+  /* ACTIVE TIMER SCREEN */
+  #timer-screen {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 20px;
+    background: var(--bg);
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+  }
+
+  .phase-label {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 4px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  .phase-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 42px;
+    letter-spacing: 4px;
+    color: var(--accent);
+    margin-bottom: 20px;
+    text-align: center;
+  }
+
+  .round-info {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    letter-spacing: 3px;
+    color: var(--gold);
+    margin-bottom: 10px;
+  }
+
+  .big-clock {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(100px, 28vw, 160px);
+    line-height: 1;
+    letter-spacing: 4px;
+    color: var(--text);
+    text-shadow: 0 0 40px rgba(232, 0, 28, 0.3);
+    transition: color 0.3s;
+  }
+
+  .big-clock.warning { color: var(--warn); text-shadow: 0 0 40px rgba(255,109,0,0.5); }
+  .big-clock.rest { color: var(--green); text-shadow: 0 0 40px rgba(0,230,118,0.3); }
+
+  .progress-bar-wrap {
+    width: 100%;
+    max-width: 360px;
+    height: 6px;
+    background: var(--surface2);
+    border-radius: 3px;
+    margin: 24px 0;
+    overflow: hidden;
+  }
+
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 3px;
+    transition: width 1s linear;
+  }
+
+  .timer-controls {
+    display: flex;
+    gap: 16px;
+    margin-top: 10px;
+  }
+
+  .ctrl-btn {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    letter-spacing: 2px;
+    padding: 18px 36px;
+    border-radius: 12px;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.1s, opacity 0.1s;
+  }
+
+  .ctrl-btn:active { transform: scale(0.95); }
+
+  .ctrl-btn.pause {
+    background: var(--surface2);
+    border: 2px solid var(--border);
+    color: var(--text);
+  }
+
+  .ctrl-btn.stop {
+    background: transparent;
+    border: 2px solid var(--accent);
+    color: var(--accent);
+  }
+
+  /* CONFIG SCREEN */
+  #config-screen {
+    padding: 16px 16px 100px;
+  }
+
+  .section-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 18px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .section-icon {
+    font-size: 22px;
+    margin-right: 10px;
+  }
+
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 2px;
+    flex: 1;
+  }
+
+  .section-title.warm { color: var(--accent2); }
+  .section-title.tech { color: var(--blue); }
+  .section-title.spar { color: var(--accent); }
+
+  .solo-btn {
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    transition: transform 0.1s;
+  }
+  .solo-btn:active { transform: scale(0.95); }
+  .solo-btn.warm { background: var(--accent2); color: #000; }
+  .solo-btn.tech { background: var(--blue); color: #fff; }
+  .solo-btn.drill { background: var(--gold); color: #000; }
+  .section-title.drill { color: var(--gold); }
+  .solo-btn.spar { background: var(--accent); color: #fff; }
+
+  .section-body { padding: 16px 18px; }
+
+  .field-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .field-label {
+    font-size: 15px;
+    font-weight: 600;
+    color: #aaa;
+    letter-spacing: 0.5px;
+    flex: 1;
+  }
+
+  .time-inputs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .time-input {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    width: 68px;
+    text-align: center;
+    padding: 8px 4px;
+    -moz-appearance: textfield;
+  }
+
+  .time-input::-webkit-outer-spin-button,
+  .time-input::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+  .time-sep {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    color: var(--muted);
+  }
+
+  .number-input {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    width: 68px;
+    text-align: center;
+    padding: 8px 4px;
+    -moz-appearance: textfield;
+  }
+  .number-input::-webkit-outer-spin-button,
+  .number-input::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+  /* Toggle */
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0 2px;
+    border-top: 1px solid var(--border);
+    margin-top: 4px;
+  }
+
+  .toggle-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #aaa;
+    flex: 1;
+    padding-right: 10px;
+  }
+
+  .toggle {
+    position: relative;
+    width: 52px;
+    height: 28px;
+    flex-shrink: 0;
+  }
+
+  .toggle input { opacity: 0; width: 0; height: 0; }
+
+  .slider {
+    position: absolute;
+    inset: 0;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 28px;
+    cursor: pointer;
+    transition: background 0.3s;
+  }
+
+  .slider:before {
+    content: '';
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    left: 3px;
+    top: 3px;
+    background: var(--muted);
+    border-radius: 50%;
+    transition: transform 0.3s, background 0.3s;
+  }
+
+  .toggle input:checked + .slider { background: var(--accent); border-color: var(--accent); }
+  .toggle input:checked + .slider:before { transform: translateX(24px); background: #fff; }
+
+  /* START FULL BUTTON */
+  .start-full-wrap {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 16px;
+    background: linear-gradient(transparent, #000 30%);
+    z-index: 50;
+  }
+
+  .start-full-btn {
+    width: 100%;
+    padding: 22px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none;
+    border-radius: 16px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 26px;
+    letter-spacing: 4px;
+    color: #fff;
+    cursor: pointer;
+    box-shadow: 0 8px 30px rgba(232, 0, 28, 0.4);
+    transition: transform 0.1s, box-shadow 0.1s;
+  }
+
+  .start-full-btn:active {
+    transform: scale(0.97);
+    box-shadow: 0 4px 16px rgba(232, 0, 28, 0.3);
+  }
+
+  /* Divider label */
+  .rest-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    margin-top: -2px;
+  }
+
+  .field-unit {
+    font-size: 13px;
+    color: var(--muted);
+    margin-left: 4px;
+  }
+</style>
+</head>
+<body>
+
+
+<header>
+  <div class="logo">BJJ TIMER</div>
+  <button class="lang-btn" onclick="toggleLang()" id="langBtn">EN</button>
+</header>
+
+<!-- CONFIG -->
+<div id="config-screen">
+
+  <!-- WARMUP -->
+  <div class="section-card">
+    <div class="section-header">
+      <span class="section-icon">🔥</span>
+      <span class="section-title warm" id="t-warm">CALENTAMIENTO</span>
+      <button class="solo-btn warm" onclick="startSection('warmup')" id="b-solo-warm">▶ SOLO</button>
+    </div>
+    <div class="section-body">
+      <div class="field-row">
+        <span class="field-label" id="t-duration">Duración</span>
+        <div class="time-inputs">
+          <input class="time-input" type="number" id="warmMin" value="15" min="0" max="99">
+          <span class="time-sep">:</span>
+          <input class="time-input" type="number" id="warmSec" value="00" min="0" max="59">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TECHNIQUE -->
+  <div class="section-card">
+    <div class="section-header">
+      <span class="section-icon">🥋</span>
+      <span class="section-title tech" id="t-tech">TÉCNICA</span>
+      <button class="solo-btn tech" onclick="startSection('technique')" id="b-solo-tech">▶ SOLO</button>
+    </div>
+    <div class="section-body">
+      <div class="field-row">
+        <span class="field-label" id="t-duration2">Duración</span>
+        <div class="time-inputs">
+          <input class="time-input" type="number" id="techMin" value="25" min="0" max="99">
+          <span class="time-sep">:</span>
+          <input class="time-input" type="number" id="techSec" value="00" min="0" max="59">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DRILLS -->
+  <div class="section-card">
+    <div class="section-header">
+      <span class="section-icon">⚡</span>
+      <span class="section-title drill" id="t-drill">DRILLS</span>
+      <button class="solo-btn drill" onclick="startSection('drills')" id="b-solo-drill">▶ SOLO</button>
+    </div>
+    <div class="section-body">
+
+      <div class="field-row">
+        <span class="field-label" id="t-drillrounds">N° de Rounds</span>
+        <input class="number-input" type="number" id="numDrillRounds" value="5" min="1" max="20">
+      </div>
+
+      <div class="field-row">
+        <span class="field-label" id="t-drilltime">Tiempo de Round</span>
+        <div class="time-inputs">
+          <input class="time-input" type="number" id="drillMin" value="2" min="0" max="99">
+          <span class="time-sep">:</span>
+          <input class="time-input" type="number" id="drillSec" value="00" min="0" max="59">
+        </div>
+      </div>
+
+      <div class="rest-label" id="t-drillrestlabel">⏸ DESCANSO</div>
+
+      <div class="field-row">
+        <span class="field-label" id="t-drillrest">Tiempo de Descanso</span>
+        <div class="time-inputs">
+          <input class="time-input" type="number" id="drillRestMin" value="0" min="0" max="99">
+          <span class="time-sep">:</span>
+          <input class="time-input" type="number" id="drillRestSec" value="30" min="0" max="59">
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- SPARRING -->
+  <div class="section-card">
+    <div class="section-header">
+      <span class="section-icon">⚔️</span>
+      <span class="section-title spar" id="t-spar">SPARRING / LUCHAS</span>
+      <button class="solo-btn spar" onclick="startSection('sparring')" id="b-solo-spar">▶ SOLO</button>
+    </div>
+    <div class="section-body">
+
+      <div class="field-row">
+        <span class="field-label" id="t-rounds">N° de Rounds</span>
+        <input class="number-input" type="number" id="numRounds" value="4" min="1" max="20">
+      </div>
+
+      <div class="field-row">
+        <span class="field-label" id="t-roundtime">Tiempo de Round</span>
+        <div class="time-inputs">
+          <input class="time-input" type="number" id="roundMin" value="4" min="0" max="99">
+          <span class="time-sep">:</span>
+          <input class="time-input" type="number" id="roundSec" value="30" min="0" max="59">
+        </div>
+      </div>
+
+      <div class="rest-label" id="t-restlabel">⏸ DESCANSO</div>
+
+      <div class="field-row">
+        <span class="field-label" id="t-resttime">Tiempo de Descanso</span>
+        <div class="time-inputs">
+          <input class="time-input" type="number" id="restMin" value="0" min="0" max="99">
+          <span class="time-sep">:</span>
+          <input class="time-input" type="number" id="restSec" value="20" min="0" max="59">
+        </div>
+      </div>
+
+      <div class="toggle-row">
+        <span class="toggle-label" id="t-warn10">⚡ Aviso a 10 segundos finales</span>
+        <label class="toggle">
+          <input type="checkbox" id="warn10" checked>
+          <span class="slider"></span>
+        </label>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<!-- FULL START BUTTON -->
+<div class="start-full-wrap">
+  <button class="start-full-btn" onclick="startFull()" id="b-full">▶ INICIAR CLASE COMPLETA</button>
+</div>
+
+<!-- TIMER SCREEN -->
+<div id="timer-screen">
+  <div class="phase-label" id="phaseLabel">FASE</div>
+  <div class="phase-name" id="phaseName">CALENTAMIENTO</div>
+  <div class="round-info" id="roundInfo"></div>
+  <div class="big-clock" id="bigClock">00:00</div>
+  <div class="progress-bar-wrap">
+    <div class="progress-bar" id="progressBar" style="width:100%"></div>
+  </div>
+  <div class="timer-controls">
+    <button class="ctrl-btn pause" id="pauseBtn" onclick="togglePause()">⏸ PAUSA</button>
+    <button class="ctrl-btn stop" onclick="stopTimer()">✕ DETENER</button>
+  </div>
+</div>
+
+<script>
+// ─── LANG ───────────────────────────────────────────────
+let lang = 'es';
+const strings = {
+  es: {
+    warm: 'CALENTAMIENTO', tech: 'TÉCNICA', drill: 'DRILLS', spar: 'SPARRING / LUCHAS',
+    duration: 'Duración', duration2: 'Duración', rounds: 'N° de Rounds',
+    roundtime: 'Tiempo de Round', resttime: 'Tiempo de Descanso',
+    restlabel: '⏸ DESCANSO', warn10: '⚡ Aviso a 10 segundos finales',
+    drillrounds: 'N° de Rounds', drilltime: 'Tiempo de Round', drillrest: 'Tiempo de Descanso',
+    drillrestlabel: '⏸ DESCANSO',
+    fullBtn: '▶ INICIAR CLASE COMPLETA', soloWarm: '▶ SOLO', soloTech: '▶ SOLO', soloDrill: '▶ SOLO', soloSpar: '▶ SOLO',
+    pause: '⏸ PAUSA', resume: '▶ REANUDAR', stop: '✕ DETENER',
+    phase: 'FASE', rest: 'DESCANSO', round: 'ROUND', of: 'DE',
+    langBtn: 'EN'
+  },
+  en: {
+    warm: 'WARM UP', tech: 'TECHNIQUE', drill: 'DRILLS', spar: 'SPARRING / ROLLS',
+    duration: 'Duration', duration2: 'Duration', rounds: 'No. of Rounds',
+    roundtime: 'Round Time', resttime: 'Rest Time',
+    restlabel: '⏸ REST', warn10: '⚡ 10-second warning',
+    drillrounds: 'No. of Rounds', drilltime: 'Round Time', drillrest: 'Rest Time',
+    drillrestlabel: '⏸ REST',
+    fullBtn: '▶ START FULL CLASS', soloWarm: '▶ SOLO', soloTech: '▶ SOLO', soloDrill: '▶ SOLO', soloSpar: '▶ SOLO',
+    pause: '⏸ PAUSE', resume: '▶ RESUME', stop: '✕ STOP',
+    phase: 'PHASE', rest: 'REST', round: 'ROUND', of: 'OF',
+    langBtn: 'ES'
+  }
+};
+
+function toggleLang() {
+  lang = lang === 'es' ? 'en' : 'es';
+  applyLang();
+}
+
+function applyLang() {
+  const s = strings[lang];
+  document.getElementById('t-warm').textContent = s.warm;
+  document.getElementById('t-tech').textContent = s.tech;
+  document.getElementById('t-drill').textContent = s.drill;
+  document.getElementById('t-spar').textContent = s.spar;
+  document.getElementById('t-duration').textContent = s.duration;
+  document.getElementById('t-duration2').textContent = s.duration2;
+  document.getElementById('t-rounds').textContent = s.rounds;
+  document.getElementById('t-roundtime').textContent = s.roundtime;
+  document.getElementById('t-resttime').textContent = s.resttime;
+  document.getElementById('t-restlabel').textContent = s.restlabel;
+  document.getElementById('t-drillrounds').textContent = s.drillrounds;
+  document.getElementById('t-drilltime').textContent = s.drilltime;
+  document.getElementById('t-drillrest').textContent = s.drillrest;
+  document.getElementById('t-drillrestlabel').textContent = s.drillrestlabel;
+  document.getElementById('t-warn10').textContent = s.warn10;
+  document.getElementById('b-full').textContent = s.fullBtn;
+  document.getElementById('b-solo-warm').textContent = s.soloWarm;
+  document.getElementById('b-solo-tech').textContent = s.soloTech;
+  document.getElementById('b-solo-drill').textContent = s.soloDrill;
+  document.getElementById('b-solo-spar').textContent = s.soloSpar;
+  document.getElementById('langBtn').textContent = s.langBtn;
+  document.documentElement.lang = lang;
+}
+
+// ─── AUDIO ──────────────────────────────────────────────
+let audioCtx = null;
+
+function getAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+
+// Core gym timer beep: short, sharp, electronic
+function gymBeep(freq, dur, vol=1.0) {
+  const ctx = getAudio();
+  const now = ctx.currentTime;
+
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.type = 'square'; // square wave = classic electronic timer
+  osc.frequency.setValueAtTime(freq, now);
+  // Hard attack, short sustain, fast cutoff
+  gain.gain.setValueAtTime(0, now);
+  gain.gain.linearRampToValueAtTime(vol, now + 0.005);
+  gain.gain.setValueAtTime(vol, now + dur - 0.01);
+  gain.gain.linearRampToValueAtTime(0, now + dur);
+  osc.start(now);
+  osc.stop(now + dur + 0.02);
+}
+
+// START: one long high beep (Gymboss-style round start)
+function soundStart() {
+  gymBeep(1047, 1.0, 0.8); // C6 — high, clean, penetrating
+}
+
+// REST: two short beeps (lower tone = rest)
+function soundRest() {
+  gymBeep(700, 0.18, 0.8);
+  setTimeout(() => gymBeep(700, 0.18, 0.8), 280);
+}
+
+// WARN 10s: three rapid short beeps (classic countdown warning)
+function soundWarn10() {
+  gymBeep(1200, 0.12, 0.9);
+  setTimeout(() => gymBeep(1200, 0.12, 0.9), 200);
+  setTimeout(() => gymBeep(1200, 0.12, 0.9), 400);
+}
+
+// END: three long beeps (classic end-of-session signal)
+function soundEnd() {
+  gymBeep(1047, 0.6, 0.8);
+  setTimeout(() => gymBeep(1047, 0.6, 0.8), 800);
+  setTimeout(() => gymBeep(1047, 1.2, 0.8), 1600);
+}
+
+// ─── VIBRATE ─────────────────────────────────────────────
+function vibrate(pattern) {
+  if (navigator.vibrate) navigator.vibrate(pattern);
+}
+
+// ─── TIMER STATE ─────────────────────────────────────────
+let timerInterval = null;
+let paused = false;
+let secondsLeft = 0;
+let totalSeconds = 0;
+let queue = [];
+let currentStep = 0;
+let warn10Done = false;
+
+function getConfig() {
+  return {
+    warmSec: parseInt(document.getElementById('warmMin').value || 0) * 60 + parseInt(document.getElementById('warmSec').value || 0),
+    techSec: parseInt(document.getElementById('techMin').value || 0) * 60 + parseInt(document.getElementById('techSec').value || 0),
+    numDrillRounds: parseInt(document.getElementById('numDrillRounds').value || 1),
+    drillSec: parseInt(document.getElementById('drillMin').value || 0) * 60 + parseInt(document.getElementById('drillSec').value || 0),
+    drillRestSec: parseInt(document.getElementById('drillRestMin').value || 0) * 60 + parseInt(document.getElementById('drillRestSec').value || 0),
+    numRounds: parseInt(document.getElementById('numRounds').value || 1),
+    roundSec: parseInt(document.getElementById('roundMin').value || 0) * 60 + parseInt(document.getElementById('roundSec').value || 0),
+    restSec: parseInt(document.getElementById('restMin').value || 0) * 60 + parseInt(document.getElementById('restSec').value || 0),
+    warn10: document.getElementById('warn10').checked
+  };
+}
+
+function buildFullQueue(cfg) {
+  const q = [];
+  if (cfg.warmSec > 0) q.push({ type: 'warmup', seconds: cfg.warmSec });
+  if (cfg.techSec > 0) q.push({ type: 'technique', seconds: cfg.techSec });
+  for (let i = 1; i <= cfg.numDrillRounds; i++) {
+    q.push({ type: 'drill', seconds: cfg.drillSec, round: i, total: cfg.numDrillRounds });
+    if (i < cfg.numDrillRounds && cfg.drillRestSec > 0)
+      q.push({ type: 'drillrest', seconds: cfg.drillRestSec, round: i, total: cfg.numDrillRounds });
+  }
+  for (let i = 1; i <= cfg.numRounds; i++) {
+    q.push({ type: 'round', seconds: cfg.roundSec, round: i, total: cfg.numRounds });
+    if (i < cfg.numRounds && cfg.restSec > 0)
+      q.push({ type: 'rest', seconds: cfg.restSec, round: i, total: cfg.numRounds });
+  }
+  return q;
+}
+
+function buildSectionQueue(section, cfg) {
+  if (section === 'warmup') return [{ type: 'warmup', seconds: cfg.warmSec }];
+  if (section === 'technique') return [{ type: 'technique', seconds: cfg.techSec }];
+  if (section === 'drills') {
+    const q = [];
+    for (let i = 1; i <= cfg.numDrillRounds; i++) {
+      q.push({ type: 'drill', seconds: cfg.drillSec, round: i, total: cfg.numDrillRounds });
+      if (i < cfg.numDrillRounds && cfg.drillRestSec > 0)
+        q.push({ type: 'drillrest', seconds: cfg.drillRestSec, round: i, total: cfg.numDrillRounds });
+    }
+    return q;
+  }
+  if (section === 'sparring') {
+    const q = [];
+    for (let i = 1; i <= cfg.numRounds; i++) {
+      q.push({ type: 'round', seconds: cfg.roundSec, round: i, total: cfg.numRounds });
+      if (i < cfg.numRounds && cfg.restSec > 0)
+        q.push({ type: 'rest', seconds: cfg.restSec, round: i, total: cfg.numRounds });
+    }
+    return q;
+  }
+  return [];
+}
+
+function startFull() { launchTimer(buildFullQueue(getConfig())); }
+function startSection(s) { launchTimer(buildSectionQueue(s, getConfig())); }
+
+function launchTimer(q) {
+  if (!q || q.length === 0) return;
+  queue = q;
+  currentStep = 0;
+  showTimerScreen();
+  runStep();
+}
+
+function runStep() {
+  if (currentStep >= queue.length) { endAll(); return; }
+  const step = queue[currentStep];
+  secondsLeft = step.seconds;
+  totalSeconds = step.seconds;
+  warn10Done = false;
+  updateDisplay(step);
+
+  if (step.type === 'rest') { soundRest(); vibrate([100, 50, 100]); }
+  else { soundStart(); vibrate([200]); }
+
+  clearInterval(timerInterval);
+  timerInterval = setInterval(tick, 1000);
+}
+
+function tick() {
+  if (paused) return;
+  secondsLeft--;
+
+  const step = queue[currentStep];
+  const cfg = getConfig();
+
+  if (secondsLeft === 10 && cfg.warn10 && (step.type === 'round') && !warn10Done) {
+    warn10Done = true;
+    soundWarn10();
+    vibrate([80, 40, 80, 40, 80]);
+  }
+
+  if (secondsLeft <= 0) {
+    clearInterval(timerInterval);
+    currentStep++;
+    setTimeout(runStep, 800);
+    return;
+  }
+
+  updateDisplay(step);
+}
+
+function updateDisplay(step) {
+  const s = strings[lang];
+  const clock = document.getElementById('bigClock');
+  const progress = document.getElementById('progressBar');
+  const phaseName = document.getElementById('phaseName');
+  const phaseLabel = document.getElementById('phaseLabel');
+  const roundInfo = document.getElementById('roundInfo');
+
+  // Clock
+  const m = Math.floor(secondsLeft / 60);
+  const sec = secondsLeft % 60;
+  clock.textContent = `${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+
+  // Warning color
+  clock.className = 'big-clock';
+  if (step.type === 'rest') clock.classList.add('rest');
+  else if (secondsLeft <= 10 && secondsLeft > 0) clock.classList.add('warning');
+
+  // Progress
+  const pct = totalSeconds > 0 ? (secondsLeft / totalSeconds) * 100 : 0;
+  progress.style.width = pct + '%';
+
+  // Phase info
+  if (step.type === 'warmup') { phaseLabel.textContent = s.phase; phaseName.textContent = s.warm; phaseName.style.color = 'var(--accent2)'; roundInfo.textContent = ''; }
+  else if (step.type === 'technique') { phaseLabel.textContent = s.phase; phaseName.textContent = s.tech; phaseName.style.color = 'var(--blue)'; roundInfo.textContent = ''; }
+  else if (step.type === 'drill') { phaseLabel.textContent = s.round; phaseName.textContent = s.drill; phaseName.style.color = 'var(--gold)'; roundInfo.textContent = `${s.round} ${step.round} ${s.of} ${step.total}`; }
+  else if (step.type === 'drillrest') { phaseLabel.textContent = ''; phaseName.textContent = s.rest; phaseName.style.color = 'var(--green)'; roundInfo.textContent = `${s.round} ${s.of} ${step.total}`; }
+  else if (step.type === 'round') { phaseLabel.textContent = s.round; phaseName.textContent = s.spar; phaseName.style.color = 'var(--accent)'; roundInfo.textContent = `${s.round} ${step.round} ${s.of} ${step.total}`; }
+  else if (step.type === 'rest') { phaseLabel.textContent = ''; phaseName.textContent = s.rest; phaseName.style.color = 'var(--green)'; roundInfo.textContent = `${s.round} ${step.round} ${s.of} ${step.total}`; }
+}
+
+function endAll() {
+  soundEnd(); vibrate([300, 100, 300]);
+  document.getElementById('bigClock').textContent = '00:00';
+  document.getElementById('phaseName').textContent = '✓ FIN';
+  document.getElementById('progressBar').style.width = '0%';
+  document.getElementById('roundInfo').textContent = '';
+  setTimeout(stopTimer, 2500);
+}
+
+function togglePause() {
+  paused = !paused;
+  const btn = document.getElementById('pauseBtn');
+  const s = strings[lang];
+  btn.textContent = paused ? s.resume : s.pause;
+  if (paused) vibrate([50]);
+}
+
+function stopTimer() {
+  clearInterval(timerInterval);
+  paused = false;
+  hideTimerScreen();
+}
+
+function showTimerScreen() {
+  document.getElementById('timer-screen').style.display = 'flex';
+  document.getElementById('pauseBtn').textContent = strings[lang].pause;
+  if (screen.orientation && screen.orientation.lock) {
+    screen.orientation.lock('portrait').catch(() => {});
+  }
+}
+
+function hideTimerScreen() {
+  document.getElementById('timer-screen').style.display = 'none';
+}
+
+// Fix inputs: pad seconds on blur
+document.querySelectorAll('.time-input').forEach(input => {
+  input.addEventListener('blur', () => {
+    let v = parseInt(input.value) || 0;
+    if (input.id.includes('Sec') || input.id.includes('rest')) {
+      v = Math.min(v, 59);
+    }
+    input.value = String(v).padStart(2, '0');
+  });
+  input.addEventListener('focus', () => input.select());
+});
+
+applyLang();
+</script>
+</body>
+</html>
